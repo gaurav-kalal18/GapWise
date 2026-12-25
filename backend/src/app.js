@@ -10,15 +10,22 @@ const roleRoutes = require("./routes/role.routes");
 const aiRoutes = require("./routes/ai.routes");
 const reportRoutes = require("./routes/report.routes");
 const app = express();
+const path = require("node:path");
 
+const allowedOrigins = (
+  process.env.GAPWISE_ALLOWED_ORIGINS ||
+  "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true,
   })
 );
-
 
 // Bound JSON input independently of individual route validation.
 app.use(express.json({limit:'128kb'}));
@@ -32,6 +39,25 @@ app.use("/api", roleRoutes);
 app.use("/api", aiRoutes);
 app.use("/api", authRoutes);
 app.use("/api", reportRoutes);
+
+// Return JSON for unknown API endpoints.
+app.use("/api", (req, res) => {
+  return res.status(404).json({
+    message: "API endpoint not found.",
+  });
+});
+
+// Serve the production React frontend.
+const frontendDist = path.resolve(__dirname, "../../frontend/dist");
+
+app.use(express.static(frontendDist));
+
+// React Router fallback (Express 5 syntax).
+app.get("/{*splat}", (req, res, next) => {
+  res.sendFile(path.join(frontendDist, "index.html"), (error) => {
+    if (error) next(error);
+  });
+});
 // Last: uniform, non-sensitive responses for malformed bodies and upload failures.
 app.use((err,req,res,next) => {
     if (res.headersSent) return next(err);
