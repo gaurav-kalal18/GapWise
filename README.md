@@ -86,17 +86,18 @@ Open [http://localhost:5173](http://localhost:5173). During local development, V
 
 ## Tests and build
 
-Run the backend test suite from the repository root:
+Run the backend test suite from the backend folder:
 
 ```bash
-npm test --prefix backend
-``
+cd backend
+node --test
+```
 
-Build the frontend:
+Build the frontend from the repository root:
 
 ```bash
 npm run build --prefix frontend
-``
+```
 
 ## Tech stack
 
