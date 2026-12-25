@@ -1,30 +1,51 @@
 # GapWise
 
-**Resume-Based Skill Gap Analyzer**
+**A resume-based skill gap analyzer for software roles.**
 
-GapWise compares a candidate's resume with a selected software role or a custom job description. It identifies supported skills, distinguishes demonstrated evidence from partial or missing evidence, and presents an explainable coverage metric and an improvement roadmap.
+GapWise helps you understand how your resume matches a software role or a job description. It extracts skills and experience from a PDF, compares them with role requirements, and shows where your resume provides evidence, where that evidence is partial, and what may be missing.
 
-## Features
+**Live demo:** [gapwise-2vy0.onrender.com](https://gapwise-2vy0.onrender.com)
 
-- Extracts skills, projects, and experience from text-based PDF resumes
-- Analyzes six predefined software roles or a custom job description
-- Separates required and preferred requirements
-- Classifies resume evidence as **Demonstrated**, **Partial**, or **Not demonstrated**
-- Shows evidence coverage, skill gaps, and recommended next steps
-- Provides optional Gemini-based roadmap suggestions for **fictional test profiles only**
+> The live version is currently hosted on Render's free web-service plan. It is intended for trying out the project, not for storing important personal data. Please read the [deployment limitations](#live-demo-and-current-limitations) before using it.
 
-## Tech Stack
+## What you can do
 
-- **Frontend:** React, Vite, Axios, Framer Motion
-- **Backend:** Node.js, Express, Multer, `pdf-parse`
-- **Analysis:** Rule-based skill normalization, requirement parsing, and contextual evidence matching
-- **Optional AI:** Google Gemini API (server-side)
+- Upload a text-based PDF resume (up to 5 MB).
+- Analyze your resume against one of the supported software roles or a custom job description.
+- See required and preferred skills separately.
+- Review each requirement as **Demonstrated**, **Partial**, or **Not demonstrated**, with the available resume evidence.
+- Explore evidence coverage, skill gaps, and suggested next steps.
+- Create an account, sign in, and work with saved candidate reports.
 
-## Run Locally
+GapWise evaluates what your resume shows. It does not verify your actual abilities or predict whether you will get a job. Its coverage percentage is an evidence-coverage measure, not a hiring probability.
 
-### Prerequisites
+## How it works
 
-- [Node.js](https://nodejs.org/) **22.12+** (or a compatible newer version) and npm
+1. **Upload:** The backend extracts text from the PDF.
+2. **Understand:** The analysis pipeline identifies and normalizes skills, experience, and project evidence.
+3. **Compare:** Resume evidence is matched against the selected role or job description.
+4. **Review:** The result explains which requirements are demonstrated, partially supported, or not demonstrated.
+5. **Improve:** Use the identified gaps and next steps to decide what to strengthen in your resume and preparation.
+
+The core analysis is deterministic and does not need an external AI API.
+
+## Live demo and current limitations
+
+The public demo is running on **Render's free web-service plan**. This keeps the project accessible without a monthly hosting cost, but it comes with a few trade-offs:
+
+- **Cold starts:** Render spins down an inactive free service. The first request after inactivity can take around 50 seconds or more while the service starts again.
+- **Temporary database storage:** The app currently uses SQLite. The free Render service does not provide a persistent disk, so database files on the service's local filesystem are not durable. Accounts and saved reports may be lost when the service restarts, is redeployed, or its instance is replaced. Do not rely on the live demo to retain your data.
+- **AI roadmap is disabled on the hosted demo:** The Gemini roadmap endpoint is present in the codebase, but it is switched off in the current Render deployment. The main resume analysis and skill-gap workflow work without it.
+- **Demo, not a production data service:** Avoid uploading sensitive resumes or information you would not want to use in a public project demonstration.
+
+These are hosting and deployment choices, not requirements of the core analysis pipeline. A later deployment can use persistent storage (or a managed database) and enable the AI roadmap after its model configuration, API key handling, and data-use implications have been checked.
+
+## Run locally
+
+### Requirements
+
+- Node.js 22
+- npm
 - Git
 
 ### 1. Clone the repository
@@ -34,92 +55,80 @@ git clone https://github.com/gaurav-kalal18/GapWise.git
 cd GapWise
 ```
 
-### 2. Start the backend
+### 2. Install dependencies
 
-Open a terminal in the project folder:
-
-```bash
-cd backend
-npm ci
-node server.js
-```
-
-The API runs at **http://localhost:5000**. Check **http://localhost:5000/api/health** to confirm it is running.
-
-### 3. Start the frontend
-
-Open **another terminal** in the project folder:
+From the repository root:
 
 ```bash
-cd frontend
-npm ci
-npm run dev
+npm ci --prefix backend
+npm ci --prefix frontend
 ```
 
-Open **http://localhost:5173** in your browser.
+### 3. Start the backend
 
-> Keep both terminals running. The frontend currently expects the backend at `http://localhost:5000/api`.
-
-## How to Test
-
-1. Upload a **text-based PDF resume** (maximum **5 MB**). Scanned/image-only PDFs may not be readable.
-2. Select a predefined role **or** enter a custom job description.
-3. Click to analyze and review evidence coverage, demonstrated/partial/missing requirements, and the roadmap.
-4. You can test with a fictional resume; no external AI service is needed for the core workflow.
-
-**Important:** The displayed percentage represents *required resume evidence coverage*, not the probability of getting hired. Unresolved requirements in custom JDs may prevent an overall score from being shown.
-
-## Optional Gemini Roadmap (Synthetic Data Only)
-
-The normal analysis works **without an API key**. Gemini personalization is an optional prototype and is disabled unless configured.
-
-To test it with **fictional candidate data only**, create `backend/.env` with:
-
-```dotenv
-AI_ROADMAP_ENABLED=true
-GEMINI_API_KEY=YOUR_OWN_GEMINI_API_KEY
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
-
-Then restart the backend from the `backend` directory:
+In one terminal, from the repository root:
 
 ```bash
-node --env-file=.env server.js
+node backend/server.js
 ```
 
-API access depends on the selected Gemini model and your Google project's quotas. **Never commit `.env` or submit real resumes/personal information to the free-tier AI prototype.** Leave the AI option disabled when testing real candidate documents.
+The backend runs at [http://localhost:5000](http://localhost:5000). Check [http://localhost:5000/api/health](http://localhost:5000/api/health) to confirm it is running. The server runs the database migrations during startup.
 
-## Tests
+### 4. Start the frontend
 
-From the `backend` folder:
+Open a second terminal at the repository root:
 
 ```bash
-node --test
+npm run dev --prefix frontend
 ```
 
-To check the frontend build, run from `frontend`:
+Open [http://localhost:5173](http://localhost:5173). During local development, Vite proxies API requests to the backend on port 5000.
+
+## Tests and build
+
+Run the backend test suite from the repository root:
 
 ```bash
-npm run build
-```
+npm test --prefix backend
+``
 
-## Project Structure
+Build the frontend:
+
+```bash
+npm run build --prefix frontend
+``
+
+## Tech stack
+
+- **Frontend:** React, Vite, Axios, Framer Motion
+- **Backend:** Node.js, Express
+- **Database:** SQLite with versioned migrations
+- **Resume processing:** PDF text extraction
+- **Analysis:** Skill normalization, requirement parsing, and contextual evidence matching
+- **Optional AI integration:** Google Gemini API (disabled on the hosted demo)
+
+## Repository layout
 
 ```text
 GapWise/
 ├── backend/
-│   ├── data/           # Role and skill catalogs
-│   ├── src/            # API routes, controllers, and analysis services
-│   ├── tests/          # Regression tests
-│   ├── validation/     # Validation scripts and cases
-│   └── server.js
+│   ├── data/           # Role and skill data
+│   ├── src/            # Routes, middleware, database, and services
+│   ├── tests/          # Automated tests
+│   └── server.js       # Backend entry point
 ├── frontend/
-│   └── src/            # Pages, shared context, and UI components
+│   └── src/            # React pages, components, and API client
+├── PROJECT_CONTEXT.md  # Technical architecture and project background
+├── PROJECT_PROGRESS.md # Milestones, current status, and next steps
 └── README.md
 ```
 
-## Notes
+## A note on the assessment
 
-- Uploaded PDFs are processed in memory; the application does not require a database for its current workflow.
-- The assessment is an explainable, rule-based evaluation of **resume evidence**, not verification of actual skills or hiring readiness.
-- The project is currently intended for local evaluation and demonstration; public deployment is not yet completed.
+A resume is only a partial picture of a candidate. GapWise reports evidence found in the submitted document; a missing skill may simply be missing from the resume, not from the person's actual experience. Review the evidence and use your own judgment rather than treating the score as a final assessment.
+
+## Project status
+
+GapWise is deployed as a public demo. The core resume analysis flow, account flow, and saved-report workflow have been tested on the hosted application. The current free hosting setup has the limitations described above.
+
+For more detail on the implementation and development history, see [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) and [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
